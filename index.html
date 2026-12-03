@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Боровое: 3D-модель BP-3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm science-fair exhibit, clear and exact
+   IDEA: a physical lake diorama on a table, with a dosing dial beside it
+   PICTURE: 3D Lake Borovoe with pine hills, beach, glowing shoreline strip, BP-3 particles
+   COLOUR and TYPE: lake teal + pine green ground, sunscreen orange accent; Montserrat titles, Inter text
+   LAYOUT: title band, diorama left (large), control and result panel right; stacked on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#eef4f2,#0d1a20);--card:light-dark(#ffffff,#13262e);--ink:light-dark(#12262b,#e4eeeb);--soft:light-dark(#4b6168,#9fb7b9);--line:light-dark(#d3dfdb,#24414a);--acc:#e0702c;--acc-ink:light-dark(#a8481a,#f4a26b);--water:light-dark(#1f6f8b,#4fb0c6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header.band{padding-bottom:12px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(28px,3.6vw,44px)/1.05 Montserrat,Verdana,sans-serif;margin:0;text-wrap:balance}
+.sub{margin:8px 0 0;color:var(--soft);max-width:62ch}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{font:600 15px Inter,sans-serif;border:0;background:none;color:var(--ink);padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--water);color:#fff}
+.seg button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding-top:8px}
+.stage{position:relative;min-height:560px;border-radius:20px;overflow:hidden;background:#cfe5ea;border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.hint{position:absolute;left:14px;bottom:12px;background:rgba(10,30,36,.72);color:#eef6f4;font-size:13px;padding:6px 10px;border-radius:8px;pointer-events:none}
+.legend{position:absolute;right:12px;top:12px;background:rgba(10,30,36,.72);color:#eef6f4;font-size:13px;padding:10px 12px;border-radius:10px;display:grid;gap:6px;max-width:250px;pointer-events:none}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.reset{position:absolute;right:12px;bottom:12px;font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:0;background:rgba(10,30,36,.72);color:#fff;cursor:pointer}
+.panel{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.lab{font-weight:700;font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.lab output{font:800 18px Montserrat,sans-serif;color:var(--water)}
+input[type=range]{width:100%;accent-color:var(--water);min-height:44px}
+.seg.full{display:flex}.seg.full button{flex:1;padding:0 10px}
+.big{font:800 clamp(34px,4vw,46px)/1 Montserrat,sans-serif;color:var(--acc-ink);white-space:nowrap}
+.unit{font-size:15px;color:var(--soft);white-space:nowrap}
+.pair{display:flex;gap:20px;flex-wrap:wrap;align-items:baseline}
+.verdict{font-weight:700;margin:10px 0 0}
+.meter{position:relative;height:56px;margin-top:14px}
+.track{position:absolute;left:0;right:0;top:18px;height:10px;border-radius:5px;background:linear-gradient(90deg,#4fb0c6,#f2c46b 55%,#e0702c)}
+.noec{position:absolute;top:8px;width:2px;height:30px;background:var(--ink)}
+.mk{position:absolute;top:13px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--ink);transition:left .4s}
+.ticks{position:absolute;left:0;right:0;top:40px;font-size:13px;color:var(--soft)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.formula{font:700 15px Inter,sans-serif;color:var(--soft);margin:6px 0 0}
+.fallback{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:#12262b}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{min-height:420px}}
+@media(max-width:600px){.legend{display:none}.stage{min-height:360px}}
+@media(prefers-reduced-motion:reduce){.mk{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+<div>
+<h1 id="t-title">Озеро Боровое: куда уходит BP-3</h1>
+<p class="sub" id="t-sub">Интерактивная модель к проекту об УФ-фильтрах. Вращайте озеро, меняйте число купающихся и сценарий.</p>
+</div>
+<div class="seg" role="group" aria-label="Язык · Тіл · Language">
+<button data-lang="ru" aria-pressed="true">RU</button><button data-lang="kk" aria-pressed="false">KZ</button><button data-lang="en" aria-pressed="false">EN</button>
+</div>
+</header>
+<main class="band">
+<div class="stage" id="stage">
+<canvas id="cv" aria-label="3D-модель озера Боровое"></canvas>
+<div class="legend" id="legend"></div>
+<div class="hint" id="t-hint">Тяните, чтобы вращать · колесо для масштаба</div>
+<button class="reset" id="reset">Сбросить вид</button>
+<div class="fallback" id="fb">WebGL недоступен в этом браузере · WebGL unavailable</div>
+</div>
+<div class="panel">
+<div class="card">
+<p class="lab"><span id="t-sw">Купающихся в сутки</span><output id="swOut">5000</output></p>
+<input type="range" id="sw" min="3000" max="8000" step="250" value="5000" aria-labelledby="t-sw">
+<p class="formula">m = N × 15 мл × 5 % × 10 %</p>
+</div>
+<div class="card">
+<p class="lab"><span id="t-sc">Сценарий</span></p>
+<div class="seg full" role="group" aria-labelledby="t-sc">
+<button data-sc="A" aria-pressed="false" id="bA">А</button><button data-sc="B" aria-pressed="true" id="bB">Б</button>
+</div>
+<p class="note" id="scNote"></p>
+</div>
+<div class="card">
+<p class="lab"><span id="t-load">Поступление BP-3</span></p>
+<div class="pair">
+<div><div class="big" id="load">375</div><div class="unit" id="u-day">г/сут</div></div>
+<div><div class="big" style="color:var(--ink)" id="season">34</div><div class="unit" id="u-season">кг за сезон</div></div>
+</div>
+</div>
+<div class="card">
+<p class="lab"><span id="t-conc">Концентрация</span></p>
+<div class="pair"><div class="big" id="conc">1000</div><div class="unit" id="u-ng">нг/л</div></div>
+<p class="verdict" id="verdict"></p>
+<div class="meter" aria-hidden="true">
+<div class="track"></div>
+<div class="noec" id="noecMk"></div>
+<div class="mk" id="mkA" style="background:#4fb0c6"></div>
+<div class="mk" id="mkB" style="background:#e0702c"></div>
+<div class="ticks" id="ticks"></div>
+</div>
+<p class="note" id="t-noec">Порог NOEC для дафний: 170 нг/л</p>
+</div>
+<p class="note" id="t-assume"></p>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const T={
+ru:{title:'Озеро Боровое: куда уходит BP-3',sub:'Интерактивная модель к проекту об УФ-фильтрах. Вращайте озеро, меняйте число купающихся и сценарий.',sw:'Купающихся в сутки',sc:'Сценарий',scA:'А: все озеро',scB:'Б: полоса 5 м',noteA:'Нижняя граница: суточное поступление перемешано во всем объеме озера, 37,4 млн м³.',noteB:'Верхняя граница: все остается в прибрежной полосе (1 % объема) до перемешивания.',load:'Поступление BP-3',day:'г/сут',season:'кг за сезон (90 сут)',conc:'Концентрация',ng:'нг/л',noec:'Порог NOEC для дафний: 170 нг/л. Голубая метка: сценарий А, оранжевая: сценарий Б.',below:x=>`Ниже порога в ${x} раз`,above:x=>`Выше порога в ${x} раз`,hint:'Тяните, чтобы вращать · колесо для масштаба',reset:'Сбросить вид',strip:'Прибрежная полоса 5 м (масштаб увеличен)',parts:'Частицы BP-3 (условно)',beach:'Пляж и купающиеся',assume:'Допущения: площадь 11 км², средняя глубина 3,4 м, 15 мл крема, 5 % BP-3, смыв 10 %, деградация не учтена. Расчет авторов.',loc:'ru-RU'},
+kk:{title:'Бурабай көлі: BP-3 қайда кетеді',sub:'УК-сүзгілер туралы жобаға интерактивті модель. Көлді айналдырыңыз, шомылушылар санын және сценарийді өзгертіңіз.',sw:'Тәулігіне шомылушылар',sc:'Сценарий',scA:'А: бүкіл көл',scB:'Б: 5 м белдеу',noteA:'Төменгі шек: тәуліктік түсім көлдің бүкіл көлеміне (37,4 млн м³) араласады.',noteB:'Жоғарғы шек: барлығы араласқанға дейін жағалау белдеуінде (көлемнің 1 %) қалады.',load:'BP-3 түсуі',day:'г/тәул',season:'кг маусымда (90 тәул)',conc:'Концентрация',ng:'нг/л',noec:'Дафнияға арналған NOEC шегі: 170 нг/л. Көгілдір белгі: А сценарийі, қызғылт сары: Б сценарийі.',below:x=>`Шектен ${x} есе төмен`,above:x=>`Шектен ${x} есе жоғары`,hint:'Айналдыру үшін тартыңыз · масштаб үшін дөңгелек',reset:'Көріністі қалпына келтіру',strip:'Жағадағы 5 м белдеу (масштабы үлкейтілген)',parts:'BP-3 бөлшектері (шартты)',beach:'Жағажай және шомылушылар',assume:'Болжамдар: ауданы 11 км², орташа тереңдігі 3,4 м, 15 мл крем, 5 % BP-3, 10 % жуылады, ыдырау ескерілмеген. Авторлар есебі.',loc:'ru-RU'},
+en:{title:'Lake Borovoe: where BP-3 goes',sub:'Interactive model for our UV filter project. Rotate the lake, change the number of swimmers and the scenario.',sw:'Swimmers per day',sc:'Scenario',scA:'A: whole lake',scB:'B: 5 m strip',noteA:'Lower bound: a day’s input mixes through the whole lake, 37.4 million m³.',noteB:'Upper bound: everything stays in the shoreline strip (1 % of volume) before mixing.',load:'BP-3 input',day:'g/day',season:'kg per season (90 days)',conc:'Concentration',ng:'ng/L',noec:'Daphnia NOEC threshold: 170 ng/L. Blue marker: scenario A, orange: scenario B.',below:x=>`${x}× below the threshold`,above:x=>`${x}× above the threshold`,hint:'Drag to rotate · scroll to zoom',reset:'Reset view',strip:'5 m shoreline strip (not to scale)',parts:'BP-3 particles (schematic)',beach:'Beach and swimmers',assume:'Assumptions: area 11 km², mean depth 3.4 m, 15 ml sunscreen, 5 % BP-3, 10 % wash-off, no degradation. Authors’ estimate.',loc:'en-US'}};
+const $=id=>document.getElementById(id);
+let lang='ru',sc='B',N=5000;
+try{const s=localStorage.getItem('borovoe-lang');if(T[s])lang=s}catch(e){}
+const VOL=3.74e10,NOEC=170;
+const fmt=(v,d)=>new Intl.NumberFormat(T[lang].loc,{maximumFractionDigits:d,minimumFractionDigits:0}).format(v);
+const pos=c=>Math.max(0,Math.min(100,Math.log10(c)/4*100));
+function calc(){const g=N*0.075,cA=g*1e9/VOL,cB=cA*100;return{g,kg:g*90/1000,cA,cB}}
+function render(){
+const t=T[lang],r=calc(),c=sc==='A'?r.cA:r.cB;
+document.documentElement.lang=lang==='kk'?'kk':lang;
+$('t-title').textContent=t.title;$('t-sub').textContent=t.sub;$('t-sw').textContent=t.sw;$('t-sc').textContent=t.sc;
+$('bA').textContent=t.scA;$('bB').textContent=t.scB;$('scNote').textContent=sc==='A'?t.noteA:t.noteB;
+$('t-load').textContent=t.load;$('u-day').textContent=t.day;$('u-season').textContent=t.season;$('t-conc').textContent=t.conc;$('u-ng').textContent=t.ng;
+$('t-noec').textContent=t.noec;$('t-hint').textContent=t.hint;$('reset').textContent=t.reset;$('t-assume').textContent=t.assume;
+$('swOut').textContent=fmt(N,0);$('load').textContent=fmt(r.g,0);$('season').textContent=fmt(r.kg,1);
+$('conc').textContent=fmt(c,c<100?1:0);
+$('verdict').textContent=c<NOEC?t.below(fmt(NOEC/c,1)):t.above(fmt(c/NOEC,1));
+$('verdict').style.color=c<NOEC?'var(--water)':'var(--acc-ink)';
+$('noecMk').style.left=pos(NOEC)+'%';$('mkA').style.left=pos(r.cA)+'%';$('mkB').style.left=pos(r.cB)+'%';
+$('mkA').style.opacity=sc==='A'?1:.45;$('mkB').style.opacity=sc==='B'?1:.45;
+$('ticks').innerHTML=[1,10,100,1000,10000].map(v=>`<span style="left:${pos(v)}%">${fmt(v,0)}</span>`).join('');
+$('legend').innerHTML=`<div><i style="background:#ff9a4a"></i>${t.strip}</div><div><i style="background:#ffb36b"></i>${t.parts}</div><div><i style="background:#f3dfa6"></i>${t.beach}</div>`;
+for(const b of document.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',b.dataset.lang===lang);
+$('bA').setAttribute('aria-pressed',sc==='A');$('bB').setAttribute('aria-pressed',sc==='B');
+if(scene3)scene3.update();
+}
+for(const b of document.querySelectorAll('[data-lang]'))b.addEventListener('click',()=>{lang=b.dataset.lang;try{localStorage.setItem('borovoe-lang',lang)}catch(e){}render()});
+for(const b of document.querySelectorAll('[data-sc]'))b.addEventListener('click',()=>{sc=b.dataset.sc;render()});
+$('sw').addEventListener('input',e=>{N=+e.target.value;render()});
+
+let scene3=null;
+function build(){
+if(!window.THREE)throw new Error('no three');
+const cv=$('cv'),stage=$('stage');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(42,1,0.5,800);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Rf=a=>38*(1+0.14*Math.sin(3*a+0.7)+0.07*Math.sin(5*a+2)+0.05*Math.cos(2*a));
+const noise=(x,z)=>Math.sin(x*.09)*Math.cos(z*.07)*3+Math.sin(x*.21+z*.13)*1.4+Math.cos(x*.05-z*.11)*2;
+function H(x,z){const r=Math.hypot(x,z),a=Math.atan2(z,x),d=r/Rf(a);
+if(d<1)return -7*(1-d*d)+0.2;
+const k=Math.min((d-1)*30,1);return Math.max(0.3,0.3+k*(Math.min((d-1)*26,16)+noise(x,z)+3))}
+const geo=new THREE.PlaneGeometry(240,240,190,190);geo.rotateX(-Math.PI/2);
+const p=geo.attributes.position,col=[];const c=new THREE.Color();
+for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=H(x,z);p.setY(i,y);
+const a=Math.atan2(z,x),d=Math.hypot(x,z)/Rf(a);
+if(d<1)c.set('#b9a27a').lerp(new THREE.Color('#2b4d4f'),Math.min(1,-y/6));
+else if(d<1.06||(Math.abs(a)<0.32&&d<1.14))c.set('#efd9a0');
+else if(y>16)c.set('#8d9188');else c.set('#4f7d3c').lerp(new THREE.Color('#2f5a2c'),Math.min(1,y/14));
+col.push(c.r,c.g,c.b)}
+geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+S.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true})));
+const water=new THREE.Mesh(new THREE.CircleGeometry(60,96).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:0x2a8aa6,transparent:true,opacity:.72,shininess:90,specular:0x99d8e8}));
+water.position.y=0;S.add(water);
+// shoreline strip ring
+const sv=[],si=[],M=256;
+for(let j=0;j<=M;j++){const a=j/M*Math.PI*2,r=Rf(a);sv.push(Math.cos(a)*r*0.89,0.12,Math.sin(a)*r*0.89,Math.cos(a)*r*0.995,0.12,Math.sin(a)*r*0.995);
+if(j<M){const b=j*2;si.push(b,b+1,b+2,b+1,b+3,b+2)}}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));sg.setIndex(si);
+const smat=new THREE.MeshBasicMaterial({color:0xff9a4a,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false});
+const strip=new THREE.Mesh(sg,smat);S.add(strip);
+// trees
+const trees=[];for(let i=0;i<4000&&trees.length<420;i++){const x=(Math.random()-.5)*230,z=(Math.random()-.5)*230,a=Math.atan2(z,x),d=Math.hypot(x,z)/Rf(a);
+if(d>1.2&&!(Math.abs(a)<0.45&&d<1.5)&&Math.hypot(x,z)<118)trees.push([x,H(x,z),z,0.8+Math.random()*0.7])}
+const cone=new THREE.ConeGeometry(1.5,5.5,7),trunk=new THREE.CylinderGeometry(.3,.35,1.4,5);
+const ci=new THREE.InstancedMesh(cone,new THREE.MeshLambertMaterial({color:0x24502c}),trees.length),ti=new THREE.InstancedMesh(trunk,new THREE.MeshLambertMaterial({color:0x5b3d27}),trees.length);
+const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc3=new THREE.Vector3();
+trees.forEach(([x,y,z,s],i)=>{sc3.set(s,s,s);m4.compose(new THREE.Vector3(x,y+0.7*s+2.75*s,z),q,sc3);ci.setMatrixAt(i,m4);m4.compose(new THREE.Vector3(x,y+0.7*s,z),q,sc3);ti.setMatrixAt(i,m4)});
+S.add(ci,ti);
+// rock in the lake
+const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.4,0),new THREE.MeshLambertMaterial({color:0x9a958a}));
+const ra=2.5,rr=Rf(ra)*0.8;rock.position.set(Math.cos(ra)*rr,0.8,Math.sin(ra)*rr);rock.scale.set(1,1.6,1.1);S.add(rock);
+// people
+const MAXP=20;
+const people=new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.35,1.6,6),new THREE.MeshLambertMaterial({color:0xffffff}),MAXP*2);
+const pal=[0xe0702c,0x1f6f8b,0xd9443a,0x3b7d4f,0xf2c46b];const pp=[];
+for(let i=0;i<MAXP*2;i++){const a=(Math.random()-.5)*0.5,inW=i%2===1,d=inW?0.9+Math.random()*0.08:1.02+Math.random()*0.09,r=Rf(a)*d,x=Math.cos(a)*r,z=Math.sin(a)*r;
+pp.push([x,inW?0.3:H(x,z)+0.8,z]);people.setColorAt(i,new THREE.Color(pal[i%5]))}
+S.add(people);
+// particles
+const MAXQ=340,qp=new Float32Array(MAXQ*3),tg=new Float32Array(MAXQ*3),seed=new Float32Array(MAXQ*2);
+for(let i=0;i<MAXQ;i++){seed[i*2]=Math.random();seed[i*2+1]=Math.random();const r=Rf(0)*1.02;qp.set([r+Math.random(),0.4,(Math.random()-.5)*6],i*3)}
+const qg=new THREE.BufferGeometry();qg.setAttribute('position',new THREE.BufferAttribute(qp,3));
+const tc=document.createElement('canvas');tc.width=tc.height=64;const g2=tc.getContext('2d');const gr=g2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.5,'rgba(255,255,255,.7)');gr.addColorStop(1,'rgba(255,255,255,0)');g2.fillStyle=gr;g2.fillRect(0,0,64,64);
+const qm=new THREE.PointsMaterial({size:1.6,map:new THREE.CanvasTexture(tc),transparent:true,depthWrite:false,color:0xff8a3d});
+const pts=new THREE.Points(qg,qm);S.add(pts);
+let active=0;
+function targets(){for(let i=0;i<MAXQ;i++){const a=seed[i*2]*Math.PI*2,u=seed[i*2+1],r=Rf(a)*(sc==='A'?0.95*Math.sqrt(u):0.9+0.09*u);tg.set([Math.cos(a)*r,0.35+u*0.25,Math.sin(a)*r],i*3)}}
+// lights
+const hemi=new THREE.HemisphereLight(0xdff3ff,0x3d5a35,.75);S.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1d6,.85);sun.position.set(60,90,40);S.add(sun);
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(5,24,16),new THREE.MeshBasicMaterial({color:0xffc861}));sunBall.position.set(110,95,-120);S.add(sunBall);
+function theme(){const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+S.background=new THREE.Color(dark?0x10232c:0xcfe5ea);S.fog=new THREE.Fog(dark?0x10232c:0xcfe5ea,220,420);hemi.intensity=dark?.5:.75;sun.intensity=dark?.6:.85;stage.style.background=dark?'#10232c':'#cfe5ea'}
+theme();const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+// orbit
+const V0={th:0.55,ph:0.95,rad:135};let v={...V0},auto=!reduce,drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};auto=false;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;v.th-=(e.clientX-drag.x)*0.006;v.ph=Math.max(.25,Math.min(1.45,v.ph-(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();auto=false;v.rad=Math.max(55,Math.min(230,v.rad*(1+Math.sign(e.deltaY)*0.08)))},{passive:false});
+$('reset').addEventListener('click',()=>{v={...V0};auto=!reduce});
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(stage);
+function update(){active=Math.round(N/25);const np=Math.round(N/400);people.count=np*2;
+for(let i=0;i<np*2;i++){m4.makeTranslation(...pp[i]);people.setMatrixAt(i,m4)}people.instanceMatrix.needsUpdate=true;
+qg.setDrawRange(0,active);targets();strip.visible=true;smat.opacity=sc==='B'?.6:.18;qm.opacity=sc==='B'?1:.75;qm.size=sc==='B'?1.6:1.3}
+let t0=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-t0)/1000||0);t0=t;
+if(auto)v.th+=dt*0.06;
+cam.position.set(Math.cos(v.th)*Math.sin(v.ph)*v.rad,Math.cos(v.ph)*v.rad,Math.sin(v.th)*Math.sin(v.ph)*v.rad);cam.lookAt(0,-2,0);
+const k=reduce?1:Math.min(1,dt*1.2),tt=t/1000;
+for(let i=0;i<active;i++){const j=i*3;qp[j]+=(tg[j]-qp[j])*k+(reduce?0:Math.sin(tt+i)*0.01);qp[j+1]=tg[j+1]+(reduce?0:Math.sin(tt*1.7+i)*0.08);qp[j+2]+=(tg[j+2]-qp[j+2])*k+(reduce?0:Math.cos(tt+i*1.3)*0.01)}
+qg.attributes.position.needsUpdate=true;
+if(sc==='B'&&!reduce)smat.opacity=.45+.2*Math.sin(tt*2.2);
+R.render(S,cam)}
+requestAnimationFrame(loop);
+return{update}}
+try{scene3=build()}catch(e){$('fb').style.display='grid';$('cv').style.display='none'}
+render();
+}
+</script>
+</body>
+</html>
